@@ -92,9 +92,13 @@ def main():
 
     best = min(res["asr"], key=lambda n: res["asr"][n]["wer"])
     worst = max(res["asr"], key=lambda n: res["asr"][n]["wer"])
-    sources = {"human transcript": [t["text"] for t in talks], f"whisper {best}": hyps[best]}
+    # notes only for real talks: the test set includes a 6-second fragment
+    keep = [i for i, t in enumerate(talks) if len(t["audio"]) >= 16000 * 120] or [0]
+    res["notes_talks"] = [talks[i]["speaker"] for i in keep]
+    talks = [talks[i] for i in keep]
+    sources = {"human transcript": [t["text"] for t in talks], f"whisper {best}": [hyps[best][i] for i in keep]}
     if worst != best:
-        sources[f"whisper {worst}"] = hyps[worst]
+        sources[f"whisper {worst}"] = [hyps[worst][i] for i in keep]
 
     # ---- 2. notes
     writer = NoteWriter(dev)
