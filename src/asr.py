@@ -20,7 +20,7 @@ def load_pipeline(name, device):
     import torch
     from transformers import pipeline
     return pipeline("automatic-speech-recognition", model=MODELS.get(name, name),
-                    torch_dtype=torch.float16 if device == "cuda" else torch.float32, device=device)
+                    dtype=torch.float16 if device == "cuda" else torch.float32, device=device)
 
 
 def transcribe(pipe, audio: np.ndarray, sr: int = 16000, batch_size: int = 8):

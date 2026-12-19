@@ -53,9 +53,11 @@ class NoteWriter:
     def ask(self, prompt, max_new_tokens=700):
         import torch
         msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
-        ids = self.tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt").to(self.model.device)
+        enc = self.tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True)
+        ids = enc["input_ids"].to(self.model.device)
         with torch.no_grad():
-            out = self.model.generate(ids, max_new_tokens=max_new_tokens, do_sample=False,
+            out = self.model.generate(ids, attention_mask=enc["attention_mask"].to(self.model.device),
+                                      max_new_tokens=max_new_tokens, do_sample=False,
                                       repetition_penalty=1.05, pad_token_id=self.tok.eos_token_id)
         return self.tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True).strip()
 
