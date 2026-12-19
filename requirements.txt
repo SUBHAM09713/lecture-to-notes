@@ -1,0 +1,13 @@
+numpy>=1.24
+pandas>=2.0
+pyarrow
+soundfile
+librosa>=0.10
+jiwer>=3.0
+torch>=2.2
+transformers>=4.40
+accelerate
+bitsandbytes
+sentence-transformers>=3.0
+matplotlib>=3.7
+pytest
