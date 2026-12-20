@@ -5,15 +5,17 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def wer_speed_chart(res, path):
+def wer_speed_chart(res, path, speed=None):
+    """Speed comes from results/speed.json (measured with the GPU to itself) when available."""
     path.parent.mkdir(exist_ok=True)
     fig, ax = plt.subplots(figsize=(6.4, 3.8), dpi=120)
     for name, r in res["asr"].items():
-        ax.scatter(r["x_realtime"], r["wer"] * 100, s=20 + r["parameters_m"] / 4, color="#2a6fb0", alpha=.8)
-        ax.annotate(f"{name}\n{r['wer'] * 100:.1f}% WER, {r['parameters_m']}M params", (r["x_realtime"], r["wer"] * 100),
-                    xytext=(8, 0), textcoords="offset points", fontsize=7, va="center")
-    ax.set_xscale("log")
-    ax.set_xlabel("speed: minutes of audio transcribed per minute (RTX 3050 laptop, log scale)")
+        x = speed["models"][name]["x_realtime"] if speed else r["x_realtime"]
+        ax.scatter(x, r["wer"] * 100, s=20 + r["parameters_m"] / 4, color="#2a6fb0", alpha=.8)
+        ax.annotate(f"{name}\n{r['wer'] * 100:.1f}% WER, {r['parameters_m']}M params", (x, r["wer"] * 100),
+                    xytext=(0, -24 if "large" in name else 12), textcoords="offset points", fontsize=7, ha="center")
+    ax.set_xlim(0, 60)
+    ax.set_xlabel("speed: minutes of audio transcribed per minute (RTX 3050 laptop GPU)")
     ax.set_ylabel("word error rate (%)")
     ax.set_ylim(0, max(r["wer"] for r in res["asr"].values()) * 100 * 1.25)
     ax.grid(alpha=.3)
@@ -45,3 +47,13 @@ def grounding_chart(res, path):
 
 def n_is_base(name):
     return name.startswith("baseline")
+
+
+if __name__ == "__main__":       # redraw the charts from saved results: python -m src.plots
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    res = json.loads((root / "results" / "metrics.json").read_text())
+    sp = root / "results" / "speed.json"
+    wer_speed_chart(res, root / "assets" / "wer_vs_speed.png", json.loads(sp.read_text()) if sp.exists() else None)
+    grounding_chart(res, root / "assets" / "grounding.png")
